@@ -189,8 +189,9 @@ export function DataManagementSchedule({ help, onNavigate, disabled }: DmCardPro
     const { status, loadError, settings, saveError } = useDmConfigCard(SCHEDULE_KEYS, true);
     const includeCosmos = asFlag(useDmValue('include_cosmos'));
     const includeSearch = asFlag(useDmValue('include_ai_search'));
+    const sourceBlobsValue = useDmValue('include_source_blobs');
     const sourceBlobsLocked = settings?.include_source_blobs_manageable === false;
-    const includeSource = !sourceBlobsLocked && asFlag(useDmValue('include_source_blobs'));
+    const includeSource = !sourceBlobsLocked && asFlag(sourceBlobsValue);
     const includedCount = [includeCosmos, includeSearch, includeSource].filter(Boolean).length;
 
     return (

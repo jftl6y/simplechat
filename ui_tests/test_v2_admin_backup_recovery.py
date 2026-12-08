@@ -1,8 +1,9 @@
 # test_v2_admin_backup_recovery.py
 """
 Browser coverage for V2 Admin Settings > Backup & Recovery.
-Version: 0.261.275
+Version: 1.0.73
 Implemented in: 0.261.275
+Schedule hook-order regression covered in: 1.0.73
 
 The category used to render "No settings match". It now draws one card per navigation
 section over the classic data-management API. These tests run the built SPA against an
@@ -67,6 +68,35 @@ def test_every_backup_recovery_card_renders(dm, theme):
     expect(page.get_by_test_id("dm-readiness")).to_contain_text("Backup storage")
     expect(save_bar(page)).to_have_count(0)
     dm.capture(f"backup-recovery-{theme}", ARTIFACTS)
+
+
+@pytest.mark.parametrize("source_blobs_manageable", [False, True])
+def test_schedule_renders_when_source_blob_access_loads(dm, source_blobs_manageable):
+    """Loading the source-file lock must not skip a hook or change backup scope."""
+    dm.dm_settings["include_source_blobs_manageable"] = source_blobs_manageable
+    dm.open_backup_recovery()
+    page = dm.page
+    schedule = region(page, "Schedule")
+    scope = schedule.get_by_role("button", name=re.compile(r"^Backup scope \(advanced\)"))
+    expect(scope).to_contain_text(
+        "3 of 3 included" if source_blobs_manageable else "2 of 3 included"
+    )
+    scope.click()
+    source_files = schedule.locator('[data-dm-key="include_source_blobs"]').get_by_role("checkbox")
+    expect(source_files).to_be_checked()
+    if source_blobs_manageable:
+        expect(source_files).to_be_enabled()
+        schedule.get_by_text("Source document files", exact=True).click()
+        expect(source_files).not_to_be_checked()
+        expect(save_bar(page)).to_contain_text("1 unsaved change")
+        page.get_by_role("button", name="Discard").click()
+        expect(source_files).to_be_checked()
+    else:
+        expect(source_files).to_be_disabled()
+        expect(schedule.get_by_role("button", name="Open Enhanced Citations")).to_be_visible()
+    expect(save_bar(page)).to_have_count(0)
+    expect(page.get_by_text("This view failed to render", exact=True)).to_have_count(0)
+    assert not dm.writes, dm.writes
 
 
 def test_backup_settings_join_the_save_bar(dm):

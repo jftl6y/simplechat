@@ -2,6 +2,16 @@
 
 For feature-focused and fix-focused drill-downs by version, see [Features by Version](https://github.com/microsoft/simplechat/tree/main/docs/explanation/features) and [Fixes by Version](https://github.com/microsoft/simplechat/tree/main/docs/explanation/fixes).
 
+### **(v1.0.73)**
+
+#### Bug Fixes
+
+*   **V2 Admin Settings Render With Source-File Backups Locked**
+    *   Fixed React error #300 ("Rendered fewer hooks than expected") when Backup & Recovery settings load with Enhanced Citations disabled.
+    *   Source-file backups remain locked and excluded from the scope count, without changing stored settings. The unlocked controls remain editable.
+    *   Six focused browser cases, nine related functional checks, and the production UI build pass. The fix has not yet been deployed to Azure.
+    *   (Ref: [jftl6y/simplechat#2](https://github.com/jftl6y/simplechat/issues/2), `DataManagementSchedule.tsx`, `test_v2_admin_backup_recovery.py`, `V2_ADMIN_SCHEDULE_HOOK_ORDER_FIX.md`)
+
 ### **(v1.0.72)**
 
 #### Bug Fixes
