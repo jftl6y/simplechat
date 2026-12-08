@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: self-hosted
 
     steps:
     - name: Azure Container Registry Login
@@ -31,9 +31,28 @@ jobs:
         echo "BRANCH_TAG=$SAFE" >> "$GITHUB_ENV"
         
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-    - name: Build the Docker image
-      run:         
-        docker build . --file application/single_app/Dockerfile --tag ${{ secrets.ACR_LOGIN_SERVER }}/simple-chat:$(date +'%Y-%m-%d')_${BRANCH_TAG}_$GITHUB_RUN_NUMBER;
-        docker tag ${{ secrets.ACR_LOGIN_SERVER }}/simple-chat:$(date +'%Y-%m-%d')_${BRANCH_TAG}_$GITHUB_RUN_NUMBER ${{ secrets.ACR_LOGIN_SERVER }}/simple-chat:latest;
-        docker push ${{ secrets.ACR_LOGIN_SERVER }}/simple-chat:$(date +'%Y-%m-%d')_${BRANCH_TAG}_$GITHUB_RUN_NUMBER;
-        docker push ${{ secrets.ACR_LOGIN_SERVER }}/simple-chat:latest;
+    - name: Build and push the Docker image
+      shell: bash
+      env:
+        ACR_LOGIN_SERVER: ${{ secrets.MAIN_ACR_LOGIN_SERVER }}
+      run: |
+        set -euo pipefail
+        : "${ACR_LOGIN_SERVER:?MAIN_ACR_LOGIN_SERVER secret is missing or empty}"
+
+        IMAGE="${ACR_LOGIN_SERVER}/simple-chat"
+        TAG="$(date +'%Y-%m-%d')_${BRANCH_TAG}_${GITHUB_RUN_NUMBER}"
+
+        BUILDER="simplechat-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+        docker buildx create --name "$BUILDER" --driver docker-container
+        trap 'docker buildx rm "$BUILDER"' EXIT
+
+        docker buildx build \
+          --builder "$BUILDER" \
+          --platform linux/amd64 \
+          --provenance=false \
+          --sbom=false \
+          --file application/single_app/Dockerfile \
+          --output "type=registry,oci-mediatypes=false" \
+          --tag "${IMAGE}:${TAG}" \
+          --tag "${IMAGE}:latest" \
+          .
